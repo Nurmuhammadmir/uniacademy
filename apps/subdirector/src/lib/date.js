@@ -25,3 +25,6 @@ export const lastDayOfMonthISO = (monthStr) => {
 // confirmed real confusion: a bare `undefined` locale rendered month-first (9/3/2026) on any
 // US-locale browser, easily misread as September 3rd instead of the intended March 9th.
 export const formatUTCDate = (date) => new Intl.DateTimeFormat('en-GB', { timeZone: 'UTC' }).format(new Date(date))
+
+// a real financial operation (payment, expense), to the minute in the branch's own timezone
+export const formatDateTime = (date) => new Date(date).toLocaleString('en-GB', { timeZone: 'Asia/Tashkent', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })

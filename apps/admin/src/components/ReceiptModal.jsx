@@ -67,7 +67,7 @@ const ReceiptModal = ({ paymentId, onClose }) => {
                 <Row label={t('receiptTeacher')} value={payment.teacherId?.name || '—'} />
                 <Row label={t('receiptType')} value={t(paymentMethodLabelKey(payment.method))} />
                 <Row label={t('receiptAmount')} value={formatMoney(payment.amount) + ' UZS'} bold />
-                <Row label={t('receiptDate')} value={new Date(payment.date).toLocaleDateString('uz-UZ')} />
+                <Row label={t('receiptDate')} value={`${new Date(payment.date).toLocaleDateString('uz-UZ')} ${new Date(payment.date).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}`} />
               </div>
               <div className='w-full border-t border-dashed border-slate-300 my-4' />
               <p className='w-full text-[11px] text-slate-400'>

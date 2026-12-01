@@ -732,7 +732,7 @@ const StudentProfile = () => {
               )}
               <div>
                 <p className='text-xs text-muted mb-1'>{t('paymentDateLabel')}</p>
-                <DatePicker value={payForm.date} onChange={(v) => setPayForm({ ...payForm, date: v })} />
+                <DatePicker value={payForm.date} maxDate={todayISO()} onChange={(v) => setPayForm({ ...payForm, date: v })} />
               </div>
               <div>
                 <p className='text-xs text-muted mb-1'>{t('commentCol')}</p>

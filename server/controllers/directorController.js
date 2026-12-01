@@ -33,7 +33,7 @@ import { earliestLessonTimeOnDate, isLateCheckIn } from "../services/scheduleDay
 import { deleteLevelContent, deleteDayContent } from "../services/contentCascade.service.js"
 import { calculateSalaries, getTeacherSalaryDetail, salaryPeriodFields } from "../services/salaryCalculation.service.js"
 import { getFinanceOverview as getFinanceOverviewService } from "../services/financeOverview.service.js"
-import { startOfLocalDay, endOfLocalDay } from "../services/businessTime.service.js"
+import { startOfLocalDay, endOfLocalDay, atLocalTimeOfDay, localDayISO } from "../services/businessTime.service.js"
 import { ensureDefaultCategories, ensureCategoryExists, SALARY_CATEGORY, PREPAYMENT_CATEGORY, OTHER_CATEGORY } from "../services/expenseCategories.service.js"
 import { computeBusinessLedger } from "../services/businessLedger.service.js"
 import { hardDeleteStudent } from "../services/studentCascade.service.js"
@@ -1476,7 +1476,7 @@ export const createExpenseDirector = async (req, res) => {
         if (method && !EXPENSE_METHODS.includes(method)) return res.status(400).json({ error: 'invalid_method' })
 
         await ensureDefaultCategories(branchId)
-        const expenseDate = date ? new Date(date) : new Date()
+        const expenseDate = date ? atLocalTimeOfDay(date) : new Date()
         const expense = await Expense.create({
             branchId, name: name || '', category: category || OTHER_CATEGORY,
             amount, date: expenseDate, recipient: recipient || '',
@@ -1534,7 +1534,7 @@ export const updateExpenseDirector = async (req, res) => {
 
         if (name !== undefined) expense.name = name
         if (category !== undefined) expense.category = category
-        if (date !== undefined) expense.date = new Date(date)
+        if (date !== undefined && date !== localDayISO(expense.date)) expense.date = atLocalTimeOfDay(date, expense.date)
         if (recipient !== undefined) expense.recipient = recipient
         if (method !== undefined) expense.method = method
         await expense.save()
@@ -1611,7 +1611,7 @@ export const updatePaymentDirector = async (req, res) => {
                 await postTransfer({
                     fromAccountId: studentAccount._id, toAccountId: branchAccount._id,
                     amount: delta, kind: 'payment', method: payment.method,
-                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id },
+                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id, priorityLanguageId: payment.priorityLanguageId },
                     description: `Correction to payment ${payment._id} - increased by ${formatAmount(delta)}`,
                     createdBy: req.auth.userId, date: new Date(),
                 })
@@ -1620,7 +1620,7 @@ export const updatePaymentDirector = async (req, res) => {
                     fromAccountId: branchAccount._id, toAccountId: studentAccount._id,
                     fromDirection: 'decrease', toDirection: 'increase',
                     amount: -delta, kind: 'payment', method: payment.method,
-                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id },
+                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id, priorityLanguageId: payment.priorityLanguageId },
                     description: `Correction to payment ${payment._id} - decreased by ${formatAmount(-delta)}`,
                     createdBy: req.auth.userId, date: new Date(),
                 })

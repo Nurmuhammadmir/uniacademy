@@ -363,7 +363,7 @@ const Expenses = () => {
                 <tr key={e._id} className='border-b border-hairline last:border-0'>
                   <td colSpan={7} className='px-4 py-3'>
                     <form onSubmit={submitEditExpense} className='flex flex-wrap gap-2 items-end'>
-                      <DatePicker className='w-36' value={editForm.date} onChange={(v) => setEditForm({ ...editForm, date: v })} />
+                      <DatePicker className='w-36' value={editForm.date} maxDate={todayISO()} onChange={(v) => setEditForm({ ...editForm, date: v })} />
                       <input value={editForm.name} onChange={ev => setEditForm({ ...editForm, name: ev.target.value })} className='px-2 py-1.5 rounded-lg bg-bg border border-hairline text-sm flex-1' required />
                       <Select className='w-40' value={editForm.category} onChange={(v) => setEditForm({ ...editForm, category: v })}
                         options={expenseCategories.map(c => ({ value: c.name, label: c.name }))} />
@@ -437,7 +437,7 @@ const Expenses = () => {
             </div>
             <div>
               <p className='text-xs text-muted mb-1'>{t('dateCol')}</p>
-              <DatePicker value={form.date} onChange={(v) => setForm({ ...form, date: v })} />
+              <DatePicker value={form.date} maxDate={todayISO()} onChange={(v) => setForm({ ...form, date: v })} />
             </div>
             <div>
               <p className='text-xs text-muted mb-1'>{t('categoryLabel')}</p>

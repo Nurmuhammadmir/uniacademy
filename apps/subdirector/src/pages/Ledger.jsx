@@ -2,7 +2,7 @@ import React, { useContext, useEffect, useState } from 'react'
 import { SubDirectorContext } from '../context/SubDirectorContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMoney, paymentMethodLabelKey } from '../lib/format.js'
-import { firstOfMonthISO, todayISO } from '../lib/date.js'
+import { firstOfMonthISO, todayISO, formatDateTime } from '../lib/date.js'
 
 const EXPENSE_METHOD_LABEL = { cash: 'expenseMethod_cash', card: 'expenseMethod_card', click: 'expenseMethod_click', bank_transfer: 'expenseMethod_bank_transfer', payme: 'expenseMethod_payme', apelsin: 'expenseMethod_apelsin' }
 
@@ -89,18 +89,20 @@ const Ledger = ({ branchId }) => {
               <tbody>
                 {visibleEntries.map((e, i) => (
                   <tr key={i} className='border-b border-hairline last:border-0'>
-                    <td className='px-3 py-2.5 text-muted whitespace-nowrap'>{new Date(e.date).toLocaleDateString('en-GB')}</td>
+                    <td className='px-3 py-2.5 text-muted whitespace-nowrap'>{formatDateTime(e.date)}</td>
                     <td className='px-3 py-2.5'>
                       <span className={`text-xs font-medium px-2 py-1 rounded-full ${e.type === 'credit' ? 'bg-accent-soft text-accent dark:bg-[#1E1B4B] dark:text-[#818CF8]' : 'bg-hairline text-muted'}`}>
-                        {e.type === 'credit' ? t('creditType') : t('debitType')}
+                        {e.entryKind === 'correction' ? t('ledgerCorrectionType') : e.entryKind === 'refund' ? t('ledgerRefundType') : e.type === 'credit' ? t('creditType') : t('debitType')}
                       </span>
                     </td>
-                    <td className='px-3 py-2.5 text-ink text-xs'>{e.category}</td>
+                    <td className='px-3 py-2.5 text-ink text-xs'>{e.sourceType === 'payment' ? t('ledgerPaymentCategory') : e.category}</td>
                     <td className='px-3 py-2.5 text-ink text-xs'>
                       {e.description}
                       {e.type === 'credit' && e.refunded && ` · ${t('refundedBadge')}`}
                       {e.type === 'debit' && e.teacherName && ` · ${e.teacherName}`}
                       {e.method && ` · ${t(e.type === 'credit' ? paymentMethodLabelKey(e.method) : (EXPENSE_METHOD_LABEL[e.method] || e.method))}`}
+                      {e.amountFrom != null && ` · ${formatMoney(e.amountFrom)} → ${formatMoney(e.amountTo)}`}
+                      {e.correctedTo != null && ` · ${t('ledgerCorrectedTo', { amount: formatMoney(e.correctedTo) })}`}
                     </td>
                     <td className={`px-3 py-2.5 text-right font-mono ${e.type === 'credit' ? 'text-accent' : 'text-red-500'}`}>
                       {e.type === 'credit' ? '+' : '-'}{formatMoney(e.amount)}

@@ -268,6 +268,7 @@ const AdminContextProvider = (props) => {
             if (code === 'invalid_payment_method') toast.error(t('invalidPaymentMethodError'))
             else if (code === 'invalid_amount') toast.error(t('invalidAmountError'))
             else if (code === 'invalid_priority_language') toast.error(t('invalidPriorityLanguageError'))
+            else if (code === 'payment_date_in_future') toast.error(t('paymentDateInFutureError'))
             else toast.error(code || t('couldNotRecordPayment'))
             return false
         }
@@ -1080,7 +1081,8 @@ const AdminContextProvider = (props) => {
             toast.success(t('expenseSaved'))
             return true
         } catch (error) {
-            toast.error(error.response?.data?.error || t('couldNotSaveExpense'))
+            const code = error.response?.data?.error
+            toast.error(code === 'expense_date_in_future' ? t('expenseDateInFutureError') : (code || t('couldNotSaveExpense')))
             return false
         }
     }
@@ -1092,7 +1094,9 @@ const AdminContextProvider = (props) => {
             return true
         } catch (error) {
             const code = error.response?.data?.error
-            toast.error(code === 'expense_locked' ? t('expenseLockedError') : (code || t('couldNotSaveExpense')))
+            if (code === 'expense_locked') toast.error(t('expenseLockedError'))
+            else if (code === 'expense_date_in_future') toast.error(t('expenseDateInFutureError'))
+            else toast.error(code || t('couldNotSaveExpense'))
             return false
         }
     }

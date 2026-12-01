@@ -4,7 +4,7 @@ import mongoose from "mongoose"
 import Expense, { EXPENSE_METHODS } from "../models/Expense.js"
 import ExpenseCategory from "../models/ExpenseCategory.js"
 import LedgerEntry from "../models/LedgerEntry.js"
-import { startOfLocalDay, endOfLocalDay, isEditableToday, todayLocalISO } from "../services/businessTime.service.js"
+import { startOfLocalDay, endOfLocalDay, isEditableToday, todayLocalISO, isAfterLocalToday, atLocalTimeOfDay, localDayISO } from "../services/businessTime.service.js"
 import { ensureDefaultCategories, OTHER_CATEGORY } from "../services/expenseCategories.service.js"
 import { getOrCreateAccount, postEntry, deleteEntries, formatAmount } from "../services/ledger.service.js"
 
@@ -184,7 +184,8 @@ export const createExpense = async (req, res) => {
         if (!(amount > 0)) return res.status(400).json({ error: 'amount_required' })
         if (method && !EXPENSE_METHODS.includes(method)) return res.status(400).json({ error: 'invalid_method' })
 
-        const expenseDate = date ? new Date(date) : new Date()
+        const expenseDate = date ? atLocalTimeOfDay(date) : new Date()
+        if (isAfterLocalToday(expenseDate)) return res.status(400).json({ error: 'expense_date_in_future' })
         const expense = await Expense.create({
             branchId: req.auth.branchId, name: name || '', category: category || OTHER_CATEGORY,
             amount, date: expenseDate, recipient: recipient || '',
@@ -216,6 +217,7 @@ export const updateExpense = async (req, res) => {
         // straight onto the expense document while the ledger delta posted against the OLD amount,
         // leaving the two permanently disagreeing about this expense's real size
         if (amount !== undefined && !(Number(amount) > 0)) return res.status(400).json({ error: 'amount_required' })
+        if (date !== undefined && isAfterLocalToday(new Date(date))) return res.status(400).json({ error: 'expense_date_in_future' })
 
         if (amount !== undefined && Number(amount) !== expense.amount) {
             const delta = Number(amount) - expense.amount
@@ -242,7 +244,8 @@ export const updateExpense = async (req, res) => {
 
         if (name !== undefined) expense.name = name
         if (category !== undefined) expense.category = category
-        if (date !== undefined) expense.date = new Date(date)
+        // the edit form always resends the date - only an actual day change moves it, keeping its time
+        if (date !== undefined && date !== localDayISO(expense.date)) expense.date = atLocalTimeOfDay(date, expense.date)
         if (recipient !== undefined) expense.recipient = recipient
         if (method !== undefined) expense.method = method
         await expense.save()

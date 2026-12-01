@@ -82,11 +82,13 @@ export const foldReversalsAndAllocate = (entries) => {
     let cashAvailable = 0
     const priorityCashByLanguage = new Map()
     for (const e of relevantEntries) {
+        // a downward payment correction is a 'payment' leg that INCREASES what the student owes
+        const cash = e.direction === 'increase' ? -e.amount : e.amount
         if (e.kind === 'payment' && e.priorityLanguageId) {
             const key = String(e.priorityLanguageId)
-            priorityCashByLanguage.set(key, (priorityCashByLanguage.get(key) || 0) + e.amount)
+            priorityCashByLanguage.set(key, (priorityCashByLanguage.get(key) || 0) + cash)
         } else if (e.kind === 'payment' || e.kind === 'expense' || e.kind === 'discount' || e.kind === 'opening_balance') {
-            cashAvailable += e.amount
+            cashAvailable += cash
         } else if (e.kind === 'refund') {
             cashAvailable -= e.amount
         }

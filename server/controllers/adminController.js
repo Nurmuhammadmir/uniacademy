@@ -33,7 +33,7 @@ import { computeDayCounter, startDateForTargetDayToday } from "../services/dayCo
 import { hardDeleteGroup } from "../services/groupCascade.service.js"
 import { calculateSalaries, getTeacherSalaryDetail, salaryPeriodFields } from "../services/salaryCalculation.service.js"
 import { getFinanceOverview as getFinanceOverviewService } from "../services/financeOverview.service.js"
-import { startOfLocalDay, endOfLocalDay, isEditableToday } from "../services/businessTime.service.js"
+import { startOfLocalDay, endOfLocalDay, isEditableToday, isAfterLocalToday, atLocalTimeOfDay } from "../services/businessTime.service.js"
 import { ensureDefaultCategories, ensureCategoryExists, SALARY_CATEGORY, PREPAYMENT_CATEGORY, REFUND_CATEGORY } from "../services/expenseCategories.service.js"
 import { computeStudentStatements, computeReconciliation, computeGroupRevenue, computeOwedByPeriod } from "../services/studentLedger.service.js"
 import { earliestLessonTimeOnDate, isLateCheckIn } from "../services/scheduleDays.service.js"
@@ -972,7 +972,9 @@ export const createPayment = async (req, res) => {
 
         // optional - lets an admin record a payment that was actually received on an earlier date
         // (e.g. entering yesterday's cash payments this morning) without skewing "today"'s figures.
-        const paymentDate = date ? new Date(date) : new Date()
+        const paymentDate = date ? atLocalTimeOfDay(date) : new Date()
+        // a future-dated payment would also stay locked against refund/edit until that day (isEditableToday)
+        if (isAfterLocalToday(paymentDate)) return res.status(400).json({ error: 'payment_date_in_future' })
         const payment = await Payment.create({
             studentId, amount, method, date: paymentDate, adminId: req.auth.userId, branchId: req.auth.branchId,
             comment: typeof comment === 'string' ? comment.trim().slice(0, 2000) : '',
@@ -1307,7 +1309,7 @@ export const updatePayment = async (req, res) => {
                 await postTransfer({
                     fromAccountId: studentAccount._id, toAccountId: branchAccount._id,
                     amount: delta, kind: 'payment', method: payment.method,
-                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id },
+                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id, priorityLanguageId: payment.priorityLanguageId },
                     description: `Correction to payment ${payment._id} - increased by ${formatAmount(delta)}`,
                     createdBy: req.auth.userId, date: new Date(),
                 })
@@ -1316,7 +1318,7 @@ export const updatePayment = async (req, res) => {
                     fromAccountId: branchAccount._id, toAccountId: studentAccount._id,
                     fromDirection: 'decrease', toDirection: 'increase',
                     amount: -delta, kind: 'payment', method: payment.method,
-                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id },
+                    meta: { studentId: payment.studentId, groupId: payment.groupId, languageId: payment.languageId, levelId: payment.levelId, teacherId: payment.teacherId, sourceType: 'payment', sourceId: payment._id, priorityLanguageId: payment.priorityLanguageId },
                     description: `Correction to payment ${payment._id} - decreased by ${formatAmount(-delta)}`,
                     createdBy: req.auth.userId, date: new Date(),
                 })

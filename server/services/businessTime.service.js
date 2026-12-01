@@ -18,6 +18,19 @@ export const localMonthKey = (date) => new Date(date.getTime() + TZ_OFFSET_MS).t
 // already be tomorrow in Tashkent for several hours each evening
 export const todayLocalISO = () => new Date(Date.now() + TZ_OFFSET_MS).toISOString().slice(0, 10)
 
+// not `> new Date()`: today's 'YYYY-MM-DD' (UTC midnight) is ahead of now for 5h after Tashkent midnight
+export const isAfterLocalToday = (date) => date > endOfLocalDay(todayLocalISO())
+
+// 'YYYY-MM-DD' of the Tashkent calendar day a moment falls in
+export const localDayISO = (date) => new Date(date.getTime() + TZ_OFFSET_MS).toISOString().slice(0, 10)
+
+// picked day + timeSource's Tashkent clock time; floored at UTC midnight so `date.slice(0, 10)` stays the picked day
+export const atLocalTimeOfDay = (dateStr, timeSource = new Date()) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return new Date(dateStr)
+    const msIntoLocalDay = (timeSource.getTime() + TZ_OFFSET_MS) % (24 * 60 * 60 * 1000)
+    return new Date(Math.max(startOfLocalDay(dateStr).getTime() + msIntoLocalDay, Date.parse(dateStr + 'T00:00:00.000Z')))
+}
+
 // confirmed spec: a financial record (payment or expense) can only be edited/deleted/refunded on
 // the same business-local calendar day it's dated for - once that day has passed, it's locked as
 // permanent history, so a branch's daily cash position can never quietly change after the fact.

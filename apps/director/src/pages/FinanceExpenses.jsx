@@ -3,7 +3,7 @@ import { Plus, Settings, Pencil, X } from 'lucide-react'
 import { DirectorContext } from '../context/DirectorContext.jsx'
 import { useLanguage } from '../i18n/LanguageContext.jsx'
 import { formatMoney } from '../lib/format.js'
-import { todayISO, firstOfMonthISO } from '../lib/date.js'
+import { todayISO, firstOfMonthISO, formatDateTime } from '../lib/date.js'
 import Modal from '../components/Modal.jsx'
 import Select from '../components/Select.jsx'
 import MoneyInput from '../components/MoneyInput.jsx'
@@ -226,7 +226,7 @@ const FinanceExpenses = ({ branchId }) => {
                 </tr>
               ) : (
                 <tr key={e._id} className='border-b border-hairline last:border-0 hover:bg-bg'>
-                  <td className='px-4 py-3 text-muted whitespace-nowrap'>{new Date(e.date).toLocaleDateString('en-GB')}</td>
+                  <td className='px-4 py-3 text-muted whitespace-nowrap'>{formatDateTime(e.date)}</td>
                   <td className='px-4 py-3 text-ink'>{e.name || '—'}</td>
                   <td className='px-4 py-3'>
                     <span className='text-xs font-medium px-2 py-1 rounded-full bg-hairline text-muted'>{e.category}</span>
@@ -259,7 +259,7 @@ const FinanceExpenses = ({ branchId }) => {
             <div className='flex justify-between items-start gap-2'>
               <div className='min-w-0'>
                 <p className='text-ink font-medium text-sm truncate'>{e.name || '—'}</p>
-                <p className='text-muted text-xs mt-0.5'>{e.recipient || '—'} · {new Date(e.date).toLocaleDateString('en-GB')}</p>
+                <p className='text-muted text-xs mt-0.5'>{e.recipient || '—'} · {formatDateTime(e.date)}</p>
               </div>
               <p className='font-mono text-rose-600 text-sm flex-shrink-0'>-{formatMoney(e.amount)}</p>
             </div>

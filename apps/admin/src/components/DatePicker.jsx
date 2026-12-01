@@ -59,7 +59,7 @@ const DatePicker = ({ value, onChange, className = '', withYearSelect = false, m
       <Popover.Panel anchor='bottom start' transition
         className='z-50 w-[280px] rounded-2xl bg-white border border-slate-100 shadow-xl dark:bg-[#161F30] dark:border-slate-800 dark:shadow-black/40 p-4 transition duration-100 ease-out data-[closed]:scale-95 data-[closed]:opacity-0 [--anchor-gap:6px]'>
         {({ close }) => (
-          <DayPicker mode='single' selected={selected} locale={LOCALES[lang] || enUS} components={{ Chevron }}
+          <DayPicker mode='single' selected={selected} defaultMonth={selected} locale={LOCALES[lang] || enUS} components={{ Chevron }}
             {...(withYearSelect ? { captionLayout: 'dropdown-years', startMonth: new Date(today.getFullYear() - 100, 0), endMonth: today } : {})}
             {...(maxDate ? { disabled: { after: new Date(maxDate + 'T00:00:00') } } : {})}
             onSelect={(d) => { onChange(d ? toISODate(d) : ''); close() }} />

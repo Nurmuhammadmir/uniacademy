@@ -40,14 +40,42 @@ export const computeBusinessLedger = async (branchId, dateFrom, dateTo) => {
     const paymentById = new Map(payments.map(p => [String(p._id), p]))
     const expenseById = new Map(expenses.map(e => [String(e._id), e]))
 
+    // amount edits post delta legs; replay each edited payment's full history (director edits can fall outside this range)
+    const isOriginalLeg = (r, p) => String(r.transactionId) === String(p.ledgerTransactionId)
+    const editedPaymentIds = [...new Set(rows
+        .filter(r => r.sourceType === 'payment' && r.kind === 'payment' && paymentById.has(String(r.sourceId)) && !isOriginalLeg(r, paymentById.get(String(r.sourceId))))
+        .map(r => String(r.sourceId)))]
+    const correctionAmounts = new Map()
+    if (editedPaymentIds.length) {
+        const legs = await LedgerEntry.find({ accountId: account._id, sourceType: 'payment', kind: 'payment', sourceId: { $in: editedPaymentIds } }).sort({ _id: 1 }).lean()
+        for (const id of editedPaymentIds) {
+            const p = paymentById.get(id)
+            const ofPayment = legs.filter(l => String(l.sourceId) === id)
+            const original = ofPayment.find(l => isOriginalLeg(l, p))
+            // imported balance backfills post non-original legs with no original here - not edits
+            if (!original) continue
+            let amount = original.amount
+            for (const l of ofPayment) {
+                if (l === original) continue
+                const to = amount + (l.direction === 'increase' ? l.amount : -l.amount)
+                correctionAmounts.set(String(l._id), { from: amount, to })
+                amount = to
+            }
+        }
+    }
+
     const entries = rows.map(r => {
         const type = r.direction === 'increase' ? 'credit' : 'debit'
         if (r.sourceType === 'payment') {
             const p = paymentById.get(String(r.sourceId))
+            const correction = correctionAmounts.get(String(r._id))
+            const entryKind = r.kind === 'refund' ? 'refund' : correction ? 'correction' : 'payment'
             return {
-                date: r.date, type, amount: r.amount, category: 'Payment',
+                date: r.date, type, amount: r.amount, category: 'Payment', entryKind,
                 description: p?.studentId?.name || '—', method: r.method,
                 refunded: p?.refunded, refundedAmount: p?.refundedAmount || 0,
+                correctedTo: entryKind === 'payment' && p && isOriginalLeg(r, p) && p.amount !== r.amount ? p.amount : null,
+                amountFrom: correction?.from ?? null, amountTo: correction?.to ?? null,
                 sourceType: 'payment', sourceId: r.sourceId,
             }
         }
